@@ -1,0 +1,36 @@
+{% extends "dev_panel.html" %}
+{% set title = "Analyze a photo" %}
+{% block page_description %}<p>Check detected faces against enrolled references.</p>{% endblock %}
+{% block panel %}
+<div class="form-grid">
+  <section class="surface form-card">
+    <h2>Choose an image</h2>
+    <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+      <button class="button primary" type="submit">Analyze photo</button>
+    </form>
+  </section>
+  {% if results is defined %}
+  <section class="surface form-card" aria-live="polite">
+    <h2>Detected faces: {{ results|length }}</h2>
+    {% if no_reference %}<p>No employees have an enrolled descriptor.</p>{% endif %}
+    {% if not results %}<p>No face was detected.</p>{% endif %}
+    <ul class="event-list">
+      {% for face in results %}
+      <li>
+        <span class="event-marker" aria-hidden="true">◎</span>
+        <div>
+          {% if face.employee_number is not none %}
+            <strong>Employee {{ face.employee_number }}</strong>
+            <small>L2 distance {{ '%.3f'|format(face.distance) }}</small>
+          {% else %}<strong>Unknown face</strong>{% endif %}
+          <small>Box (top, right, bottom, left): {{ face.box|join(', ') }}</small>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

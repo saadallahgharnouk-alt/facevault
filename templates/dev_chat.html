@@ -1,0 +1,36 @@
+{% extends "dev_panel.html" %}
+{% set title = "Assistant" %}
+{% block page_description %}<p>General questions, HR policies, and attendance records.</p>{% endblock %}
+{% block page_actions %}<button class="button secondary" id="new-chat" type="button"><span aria-hidden="true">＋</span> New chat</button>{% endblock %}
+{% block panel %}
+<section class="surface chat-room motion-in" aria-label="Chat with {{ assistant_name }}">
+  <header class="chat-profile">
+    <span class="assistant-badge" aria-hidden="true">&#10022;</span>
+    <div><strong>{{ assistant_name }}</strong><small>FaceVault AI assistant</small></div>
+  </header>
+  <div id="chat-welcome" class="chat-welcome">
+    <span class="chat-orb" aria-hidden="true"><span>&#10022;</span></span>
+    <h2>Hi, I&#8217;m {{ assistant_name }}.</h2>
+    <div class="prompt-list" aria-label="Suggested messages">
+      <button type="button" data-prompt="Hello! What can you help me with?"><span class="prompt-icon" aria-hidden="true">&#10022;</span>Say hello <span class="prompt-arrow" aria-hidden="true">&#8599;</span></button>
+      <button type="button" data-prompt="What time is a check-in considered late?"><span class="prompt-icon" aria-hidden="true">&#9687;</span>Ask about lateness <span class="prompt-arrow" aria-hidden="true">&#8599;</span></button>
+      <button type="button" data-prompt="How many attendance events were recorded today?"><span class="prompt-icon" aria-hidden="true">&#9638;</span>Count today's attendance <span class="prompt-arrow" aria-hidden="true">&#8599;</span></button>
+    </div>
+  </div>
+  <ol id="chat-messages" class="chat-messages" role="log" aria-label="Conversation"></ol>
+  <div class="composer-wrap">
+    <div id="chat-pending" class="chat-pending" hidden>
+      <span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p id="chat-status" class="chat-status" role="status"></p>
+    </div>
+    <noscript><p class="notice error">Enable JavaScript to send messages.</p></noscript>
+    <form id="chat-form" method="post" action="{{ url_for('api_chat') }}" class="composer" data-assistant-name="{{ assistant_name }}" aria-label="Send a message">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label class="visually-hidden" for="chat-input">Message</label>
+      <textarea id="chat-input" name="question" rows="2" maxlength="500" placeholder="Type a message..." required disabled></textarea>
+      <button class="button primary" type="submit" disabled>Send <span aria-hidden="true">↑</span></button>
+    </form>
+    <p class="composer-note">Enter to send · Shift+Enter for a new line</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "dev_panel.html" %}
+{% set title = "Sign in" %}
+{% block panel %}
+<div class="signin">
+  <div class="signin-intro">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">F</span> FaceVault</span>
+    <h1>Attendance and answers in one place.</h1>
+    <p>Record attendance, review activity, or start a conversation with the local assistant.</p>
+  </div>
+  <section class="signin-form">
+    <h2>Sign in</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Username <input name="username" autocomplete="username" maxlength="80" required autofocus></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="button primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+</div>
+{% endblock %}

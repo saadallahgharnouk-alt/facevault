@@ -1,0 +1,26 @@
+# RAG and LangChain
+
+Retrieval-augmented generation supplies relevant external information to a generator at answer time. Replace a document and rebuild the index to update evidence. Fine-tuning changes weights and is a separate way to change behavior. The app has two text embedding modes (offline vocabulary or cached CPU MiniLM) and two response modes (extractive or Ollama). Retrieval runs for both response modes. A model is optional for selecting the answer.
+
+1. `build_index` reads only Markdown from `hr_policies/`. Each LangChain `Document` carries `page_content` and metadata including filename, title and version.
+2. `RecursiveCharacterTextSplitter` cuts at up to 420 characters with a 60-character overlap target, prioritizing separators. Overlap can preserve context across boundaries and duplicate parts of neighboring chunks. `add_start_index` records source offset.
+3. `offline_embeddings` fits sorted vocabulary, inverse document frequency, simple aliases and normalized term counts. This is a transparent reference ranker. `HuggingFaceEmbeddings` optionally runs `sentence-transformers/all-MiniLM-L6-v2` in CPU and local-cache-only mode. It learns semantic representations and outputs 384 dimensions. The two representations are different spaces. Rebuild the store when switching.
+4. `InMemoryVectorStore` holds each chunk and vector in this process. It searches by cosine similarity: dot product divided by both norms. L2 measures magnitude of differences. For normalized vectors, squared L2 equals `2 - 2 cosine`, so rankings agree for the same vectors. Face L2 here uses a separate model and threshold.
+5. `retrieve` embeds the question, rejects zero or nonfinite vectors, and selects up to three chunks with cosine similarity at least 0.20. A chunk can group multiple topics. `supporting_passages` removes common question words, normalizes common variants and requires the remaining topic terms together in one paragraph. It abstains if no paragraph qualifies.
+6. `policy_answer` returns the highest-ranked supporting paragraph in extractive mode. In generation mode `ChatPromptTemplate` formats a question and numbered paragraphs. `ollama_answer` sends a JSON Schema object using Ollama's `format` field. The same schema is in the prompt. It requires an integer `source` and a string `quote`, with no extra fields. The abstention object is `{"source": 0, "quote": ""}`.
+7. `validated_quote` checks the exact JSON keys and value types, the one-based index into the supplied passages, and a verbatim substring of at least 25 characters in that numbered paragraph. A different paragraph in the same chunk cannot pass. The citation still refers to the original chunk. Questions and passages are untrusted data. The model has no tools or DB calls.
+
+Trace “How do I fix a missed check-in?” through `api_chat` → `answer_question` → `sql_answer` returns None because there is no count request → `ask_policy` → cached `build_index` if needed → `policy_answer` → `retrieve` → `supporting_passages` → paragraph extraction or schema-constrained model and exact-quote validation → JSON → browser text and source. The aliases align `fix` with `correction` and representation shares tokens with the attendance policy.
+
+Trace “How many check-ins did employee 104 record this month?” through `api_chat` → `sql_answer` extracts ID and period → `period_bounds` → `scoped_events` enforces role and binds dates/ID → `attendance_summary` counts rows → JSON. Vector similarity orders passages approximately and cannot guarantee complete, authorized exact counts. SQL retrieves structured facts under precise predicates. No model generates SQL.
+
+The default tests hand-check top-1 policy sources on a small fixed corpus, missing info and exact quote gates with a fake generator. These metrics describe only that fixture set. [LangChain Hugging Face integration](https://docs.langchain.com/oss/python/integrations/embeddings/sentence_transformers), [Ollama chat API](https://docs.ollama.com/api/chat).
+
+
+## Why valid JSON was still wrong
+
+The earlier request asked Ollama for valid JSON. The model returned `text` following the field name it saw in numbered inputs. Python expected `quote`. A schema names the fields and types that the model must generate. The input now uses `passage` for source text. The local Ollama API supports the schema in its `format` field. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
+
+For paid parental leave, the nearest chunk contained both annual vacation and sick leave. The old line chooser accepted a single word in common and selected the sick-leave line. A high score means the texts are similar; it does not prove that a specific benefit is described. The topic filter requires the qualifiers in one paragraph, so that chunk can remain visible in retrieval diagnostics without becoming evidence.
+
+The conservative filter can miss synonyms or legitimate questions spanning paragraphs. Matching all topic words in a paragraph also cannot verify that a selected quote answers every part of the question. Test retrieval, passage coverage, raw model output, quote provenance and factual correctness separately. See [the actual live results](../PROGRESS.md#live-rag-verification-after-the-fix).

@@ -1,0 +1,106 @@
+{% extends "dev_panel.html" %}
+{% set title = "Attendance dashboard" %}
+{% block page_description %}
+<p class="overview-date">{{ today.strftime('%A, %d %B %Y') }}{% if has_sample_data %}<span class="pill sample">Includes sample data</span>{% endif %}</p>
+{% endblock %}
+{% block page_actions %}<a class="button secondary" href="{{ url_for('capture') }}">Record attendance <span aria-hidden="true">↗</span></a>{% endblock %}
+{% block panel %}
+<section class="overview-hero motion-in" data-motion-hero>
+  <div class="overview-hero-content">
+    <span class="assistant-badge" aria-hidden="true">✦</span>
+    <h2>Meet <span class="hero-name">{{ assistant_name }}</span>.</h2>
+    <p>Ask about attendance, get a cited HR policy answer, or start a conversation.</p>
+    <a class="button hero-action" href="{{ url_for('chat') }}">Open chatbot <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="assistant-visual" aria-hidden="true">
+    <div class="visual-grid"></div>
+    <div class="visual-halo"></div>
+    <div class="visual-orbit orbit-outer"></div>
+    <div class="visual-orbit orbit-inner"></div>
+    <div class="visual-orb"><span class="visual-spark">&#10022;</span></div>
+    <span class="visual-dot dot-top"></span>
+    <span class="visual-dot dot-bottom"></span>
+  </div>
+</section>
+<section class="metric-grid" aria-label="Attendance metrics">
+  {% for label, number, detail, glyph, theme in [
+    ('Check-ins', daily.check_ins, 'Today', '↘', 'mint'),
+    ('Check-outs', daily.check_outs, 'Today', '↗', 'lilac'),
+    ('Late arrivals', daily.late_check_ins, 'Today', '◷', 'amber'),
+    ('Attendance events', monthly.total_events, 'This month', '▦', 'mint')
+  ] %}
+    <div class="surface metric motion-in metric-{{ theme }}" style="--delay: {{ loop.index * 45 }}ms">
+      <div class="metric-heading"><span>{{ label }}</span><span class="metric-icon" aria-hidden="true">{{ glyph }}</span></div>
+      <strong>{{ number }}</strong>
+      <small>{{ detail }}</small>
+    </div>
+  {% endfor %}
+</section>
+<div class="overview-grid">
+  <section class="surface trend-card motion-in" aria-label="Attendance trend" data-trend>
+    <header class="section-header">
+      <div><h2>Attendance trend</h2><p>Daily check-ins and check-outs</p></div>
+      <div class="trend-toggle" role="group" aria-label="Chart date range">
+        <button type="button" aria-controls="trend-7" aria-pressed="true" data-trend-range="7">7 days</button>
+        <button type="button" aria-controls="trend-14" aria-pressed="false" data-trend-range="14">14 days</button>
+      </div>
+    </header>
+    {% for range, days in [(7, trend[-7:]), (14, trend)] %}
+    <div id="trend-{{ range }}" class="trend-panel" data-chart="{{ range }}"{% if range == 14 %} hidden{% endif %}>
+      <div class="chart-legend">
+        <span><i class="legend-in" aria-hidden="true"></i> {{ days|sum(attribute='check_ins') }} check-ins</span>
+        <span><i class="legend-out" aria-hidden="true"></i> {{ days|sum(attribute='check_outs') }} check-outs</span>
+      </div>
+      <div class="chart">
+        <div class="chart-axis" aria-hidden="true"><span>{{ peak }}</span><span>{{ (peak / 2)|round(0, 'floor')|int }}</span><span>0</span></div>
+        <ol class="chart-columns" style="--days: {{ range }}">
+          {% for day in days %}
+          <li class="chart-day">
+            <div class="chart-lane" role="img" aria-label="{{ day.date.strftime('%A %d %B') }}, {{ day.check_ins }} check-ins and {{ day.check_outs }} check-outs"
+                 title="{{ day.date.strftime('%d %b') }} · {{ day.check_ins }} in / {{ day.check_outs }} out">
+              <div class="chart-bar" style="--bar-delay: {{ loop.index0 * 28 }}ms">
+                <span class="bar-out{% if day.check_outs %} bar-cap{% endif %}" style="--segment: {{ day.check_outs * 100 / peak }}%"></span>
+                <span class="bar-in{% if not day.check_outs %} bar-cap{% endif %}" style="--segment: {{ day.check_ins * 100 / peak }}%"></span>
+              </div>
+            </div>
+            <time datetime="{{ day.date.isoformat() }}">{{ day.date.strftime('%d') }}</time>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="surface activity motion-in" aria-label="Today's activity">
+    <header class="section-header">
+      <div><h2>Today’s activity</h2><p>Latest {{ events|length }} of {{ daily.total_events }} events</p></div>
+      <a class="text-link" href="{{ url_for('capture') }}">View history ↗</a>
+    </header>
+    {% if events %}
+    <ul class="event-list">
+      {% for item in events %}
+      <li class="activity-event">
+        <span class="event-marker" aria-hidden="true">{{ '↘' if item.kind == 'check-in' else '↗' }}</span>
+        <div class="event-person">
+          <strong>{{ item.employee.name }}</strong>
+          <small>Employee {{ item.employee_number }} · {{ item.kind|replace('-', ' ')|capitalize }}</small>
+        </div>
+        <div class="event-detail">
+          <time datetime="{{ item.occurred_at.isoformat() }}Z">{{ item.occurred_at|workspace_time }}</time>
+          {% if item.origin in ('seed', 'demo') %}<span class="pill sample">Demo</span>{% endif %}
+          {% if item.late %}<span class="pill warning">Late</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state">No attendance recorded today.</p>
+    {% endif %}
+  </section>
+</div>
+<section class="surface secondary-summary" aria-label="Other totals">
+  <p><strong>{{ monthly.late_check_ins }}</strong> late check-ins this month</p>
+  <p><strong>{{ attempts }}</strong> photo analyses</p>
+  <a class="text-link" href="{{ url_for('upload') }}">Analyze a photo ↗</a>
+</section>
+{% endblock %}

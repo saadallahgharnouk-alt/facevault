@@ -1,0 +1,19 @@
+# Start here
+
+Interview date: 1 December 2026. Reserve roughly eight hours across the days you have left. Start with SQL-backed attendance and the face pipeline. A truthful two-minute explanation of the system earns more than memorizing library names.
+
+| Order and time | Prerequisites | Read and reproduce | Exercise and interview question | Mastered when |
+| --- | --- | --- | --- | --- |
+| 1 · 35 min · [Python](01_PYTHON.md) | Variables and if statements | `facevault_vision.closest_face`, `facevault_chat.sql_answer`. Write a match result loop. | Produce an ID-to-count dict. Why is a set useful for roles or kinds? | Explain the input, output and failure case of a small function. |
+| 2 · 45 min · [Backend](02_BACKEND_AND_API.md) | Python collections and functions | `app_full.create_app`, `login`, `api_attendance`. Sketch a guarded POST. | Send a malformed JSON body. Why 401 versus 403? | Trace request through CSRF/session and into the handler. |
+| 3 · 50 min · [Database](03_DATABASE.md) | HTTP and tables | `facevault_data` and `facevault_attendance.record_attendance`. Write the unique key. | Submit a retry using the test fixture. Why can a precheck race? | Derive the SQL filters and explain rollback. |
+| 4 · 50 min · [Vision](04_COMPUTER_VISION.md) | Arrays and Euclidean distance | `facevault_vision.extract_faces` and `closest_face`. Recreate L2 matching. | Add a synthetic near tie. What is a landmark? | Draw image → box → aligned crop → descriptor → candidate. |
+| 5 · 40 min · [LLM fundamentals](05_LLM_FUNDAMENTALS.md) | Functions and numerical vectors | `facevault_rag.policy_answer` and `ollama_answer`. Write a two-message prompt. | Give the model irrelevant evidence. Why can temperature 0 still hallucinate? | Explain tokenization, attention and the two model families. |
+| 6 · 55 min · [RAG and LangChain](06_RAG_AND_LANGCHAIN.md) | HTTP, vectors, and LLMs | `facevault_rag.build_index`, `retrieve`, `policy_answer`; `facevault_chat.answer_question`. Implement top-k. | Compare a paraphrase and an unsupported query. Where is authorization? | Trace both branches without claiming SQL runs through the model. |
+| 7 · 35 min · [Frontend](07_FRONTEND.md) | HTTP, DOM basics | `templates/dev_capture.html`, `dev_chat.html`, `static/facevault_dev.js`. Recreate a Fetch handler. | Add a loading label. Why does `response.ok` matter? | Trace a Blob and a JSON question to distinct Flask routes. |
+| 8 · 35 min · [Architecture](08_ARCHITECTURE_AND_TRADEOFFS.md) | One complete request | Draw the actual diagrams and derive cost. | Move one query out of a controller on paper. What belongs behind authorization? | Explain why a monolith, SQLite and a linear vector scan are proportionate. |
+| 9 · 55 min · [Questions](09_INTERVIEW_QUESTIONS.md) | Chapters 1–8 | Answer out loud, then check the code. | Describe a real failure found by a test. What remains unverified? | Answer one question from each level with a source anchor. |
+| 10 · 55 min · [Live coding](10_LIVE_CODING_EXERCISES.md) | Can run pytest | Solve 1, 5, 6, 7, 8, 10 and 13 without looking. | Add a negative test before each fix. How do you distinguish a mock from real inference? | Solutions work on disposable data and you can explain tradeoffs. |
+| 11 · 30 min · [File guide](11_FILE_BY_FILE_GUIDE.md) | Request and data flow | Read the called function first, then its caller. | Find what happens if FK enforcement or session rollback is removed. | Navigate from an error status to the actual source in under two minutes. |
+
+Start a demo with the commands in [README](../README.md). Sign in as the fictional administrator, open the daily/monthly dashboard, ask the chat for this month's check-ins, and ask about missed check-ins. The seed has no face gallery. Use the synthetic tests to demonstrate a deliberate successful match and duplicate conflict. Keep the interview distinction between the original project and the extensions written afterward.

@@ -1,0 +1,13 @@
+# Python in FaceVault
+
+Follow `closest_face` in `facevault_vision.py` first. A **list** is ordered and mutable. The function builds parallel `references` and `employee_numbers` lists. The same list index must refer to both one face descriptor and its employee. A **tuple** gives the matching function a compact fixed-shape record such as `(employee_number, distance)`. A for loop destructures each gallery pair. A **dict** maps a key to a value, for example a JSON result uses `event` or `error`. Counts inside `attendance_summary` use a dict with default zero keys so empty periods have a predictable schema.
+
+A **set** gives fast average-case membership and discards duplicates. `KINDS` constrains event names. `set(EMPLOYEE_ID.findall(text))` avoids treating the same employee number mentioned twice as two employees. A **comprehension** expresses a transformation with a filter, for example `[row.to_dict() for row in rows[:100]]`. For complex validation, a named loop keeps the condition and error behavior readable.
+
+A **function** takes inputs and returns a result or raises. `period_bounds(day, period)` takes a date plus a period string and returns a tuple of dates. A **class** groups state and behavior. SQLAlchemy models describe columns and relationships. `Account.check_password` is a method on a row. `AttendanceError` carries a status for a Flask error handler. A **module** is a Python file with a namespace. `app_full` imports vision and policy functions, while the RAG module imports no database code. Running a module as a script sets `__name__` to `'__main__'`. Importing it registers `app` without the server launch block.
+
+A **decorator** wraps/registers a function. Read `@app.post`, `@login_required` and `@wraps` in `app_full.py`. `wraps` preserves the name Flask uses to distinguish routes. An **exception** unwinds to an appropriate handler. The duplicate attendance catch rolls back before executing another ORM query. Broad catches would erase the difference between an expected duplicate and an infrastructure failure.
+
+`np.asarray` makes a homogeneous multidimensional array. A decoded image is `H × W × 3`, a probe is `(128,)` and the gallery matrix is `(N, 128)`. Broadcasting subtracts one probe from every row. `axis=1` tells `np.linalg.norm` to reduce each row to one distance. `tuple[int, float] | None` is a **type hint** for expected shape. Python does not validate it at runtime. `validated_encoding` does that work.
+
+Practice: implement `closest_face` using plain Python lists and `zip`, then add a malformed reference. Explain why a model can return a NumPy array but the JSON column stores a plain list.

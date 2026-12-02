@@ -1,0 +1,11 @@
+# Frontend
+
+Flask renders HTML templates before the browser sees them. `dev_panel.html` extends the original `layout.html`, adds role-aware links, and defines a nested `panel` block used by page templates. Jinja loops render dashboard events and analysis results and escape text in HTML. Tailwind classes and the original styles handle layout. No external client store is used. Local variables hold stream state and pending requests.
+
+`dev_register.html` and `dev_upload.html` submit multipart `photo`. The latter displays the actual HTML returned by the server, including box coordinates and unknown status. The old implementation discarded its POST response and reloaded. New templates define their own contract. There is no stored upload URL. `dev_capture.html` reflects the selected kind and gets pre-existing images through a file input. `facevault_dev.js` can instead request camera permission, draw the current video frame on a canvas, convert the canvas to a JPEG Blob and attach it as `photo`. `getUserMedia` needs a supported browser and suitable origin, usually localhost or HTTPS. Page exit stops the camera tracks.
+
+The chat handler serializes `{question}` to JSON, sends the CSRF token as a header, updates loading status, calls `jsonResponse`, and fills the answer and citations. `textContent` creates text nodes so a generated quote cannot insert HTML. History calls `GET /api/attendance?period=month`, updates a list and respects the server's truncation flag. `response.ok` matters because Fetch resolves for HTTP errors. Network errors reject the promise. A `finally` block restores submit buttons in either case.
+
+A React component could place the question in local state and render answer/sources from JSON, while its network call remains the same. Preserve same-origin session and CSRF handling or design explicit cross-origin cookie/CORS policy. Server roles still decide visibility. The React version would replace Jinja and DOM mutation for its own page only. There is no React or Next.js code in this project.
+
+Practice: add an optional employee-number filter to the history panel for administrators, pass the value as a URL parameter and confirm the API returns 403 for cross-account employee queries.
