@@ -20,11 +20,8 @@ EVIDENCE_SCHEMA = {
     "required": ["source", "quote"],
     "additionalProperties": False,
 }
-STOP = set("a an the i is it in of to for what when can do how are and our company policy about my be with does".split())
-QUESTION_WORDS = set(
-    "any considered could from if many may much must need notice on per please "
-    "procedure process provide regarding request required should tell time under was were who will would you".split()
-)
+STOP = {"a", "an", "the", "i", "is", "it", "in", "of", "to", "for", "what", "when", "can", "do", "how", "are", "and", "our", "company", "policy", "about", "my", "be", "with", "does"}
+QUESTION_WORDS = {"any", "considered", "could", "from", "if", "many", "may", "much", "must", "need", "notice", "on", "per", "please", "procedure", "process", "provide", "regarding", "request", "required", "should", "tell", "time", "under", "was", "were", "who", "will", "would", "you"}
 ALIASES = {
     "late": "lateness", "tardy": "lateness", "tardiness": "lateness",
     "holiday": "vacation", "holidays": "vacation", "annual": "vacation",

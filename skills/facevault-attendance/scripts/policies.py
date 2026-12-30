@@ -13,7 +13,7 @@ def documents(root: Path) -> Iterator[tuple[str, str]]:
         raise ValueError("Invalid policy directory.")
     total = 0
     for index, path in enumerate(sorted(root.glob("*.md"))):
-        if index >= 50 or not path.is_file() or path.is_symlink() or path.resolve().parent != root.resolve():
+        if index >= 50 or path.stat().st_nlink != 1 or not path.is_file() or path.is_symlink() or path.resolve().parent != root.resolve():
             raise ValueError("Invalid policy collection.")
         with path.open("rb") as stream:
             raw = stream.read(65537)
@@ -35,7 +35,7 @@ def paragraphs(text: str) -> Iterator[tuple[int, str]]:
 
 
 def keywords(text: str) -> set[str]:
-    stop = set("a an and are can do does for how i in is may my of on our policy should the to what when where with".split())
+    stop = {"a", "an", "and", "are", "can", "do", "does", "for", "how", "i", "in", "is", "may", "my", "of", "on", "our", "policy", "should", "the", "to", "what", "when", "where", "with"}
     aliases = {"remote": "telework", "annual": "vacation", "days": "day"}
     return {aliases.get(word, word) for word in re.findall(r"[\w-]+", text.casefold()) if word not in stop}
 
@@ -44,7 +44,7 @@ def search(root: Path, question: str) -> list[dict]:
     if not 1 <= len(question.strip()) <= 500:
         raise ValueError("Invalid question.")
     topics = keywords(question) - {"many", "much", "request", "please", "tell", "me"}
-    matches = []
+    matches: list[dict] = []
     if topics:
         for name, text in documents(root):
             for line, quote in paragraphs(text):
