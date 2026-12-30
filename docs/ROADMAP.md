@@ -2,7 +2,7 @@
 
 ## Baseline audit at 2291037
 
-GitHub main had a single import commit, 47 tracked files, no branch conventions beyond main, no CI, containers, release tooling or license grant. This review covers the published tree. PROJECT_AUDIT, PROGRESS and learning notes also describe older variants and local experiments outside that tree.
+GitHub main had a single import commit, 46 tracked files, no branch conventions beyond main, no CI, containers, release tooling or license grant. This review covers the published tree. PROJECT_AUDIT, PROGRESS and learning notes also describe older variants and local experiments outside that tree.
 
 - app.py forwards to app_full.create_app. The factory owns configuration, login, CSRF, error handling, view functions and two seed commands. Seven Jinja templates use local CSS and JS for the dashboard, forms, capture and chat. Static allowlisting also mentions absent art. Keep current forms and response contracts.
 - SQLAlchemy/SQLite maps Account, Employee, AttendanceEvent and RecognitionAttempt. Role constraints, per-day uniqueness and parameterized row scoping already exist. Employee has no department or roster. Reuse scoped queries and work dates. Never join descriptors into exports. Separate read queries from event writes.
