@@ -14,9 +14,19 @@ def test_packaged_entrypoint(tmp_path):
         bundle.extractall(tmp_path)
     folder = tmp_path / SKILL.name
     result = subprocess.run(
-        [sys.executable, "-I", "scripts/attendance.py", "examples/december.csv",
-         "--end", "2026-12-31", "--output", "test.xlsx"],
-        check=True, capture_output=True, cwd=folder,
+        [
+            sys.executable,
+            "-I",
+            "scripts/attendance.py",
+            "examples/december.csv",
+            "--end",
+            "2026-12-31",
+            "--output",
+            "test.xlsx",
+        ],
+        check=True,
+        capture_output=True,
+        cwd=folder,
     )
     assert json.loads(result.stdout)["summary"]["minutes"] == 1935
     assert (folder / "test.xlsx").is_file()

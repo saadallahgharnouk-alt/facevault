@@ -1,4 +1,5 @@
 """Drive the real server through newline-delimited JSON-RPC."""
+
 import json
 import os
 import shutil
@@ -18,12 +19,22 @@ def rpc(tmp_path):
         (tmp_path / name).mkdir()
     shutil.copy(BASE / "skills/facevault-attendance/examples/december.csv", tmp_path / "data/in.csv")
     (tmp_path / "policy/leave.md").write_text("Request vacation in advance.", encoding="utf-8")
-    env = dict(os.environ, FACEVAULT_DATA=str(tmp_path / "data"),
-               FACEVAULT_OUTPUT=str(tmp_path / "out"), FACEVAULT_POLICIES=str(tmp_path / "policy"))
+    env = dict(
+        os.environ,
+        FACEVAULT_DATA=str(tmp_path / "data"),
+        FACEVAULT_OUTPUT=str(tmp_path / "out"),
+        FACEVAULT_POLICIES=str(tmp_path / "policy"),
+    )
     with subprocess.Popen(
-        [sys.executable, str(BASE / "facevault_mcp.py")], cwd=tmp_path, env=env,
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+        [sys.executable, str(BASE / "facevault_mcp.py")],
+        cwd=tmp_path,
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
     ) as process:
+
         def request(method, params, message_id=1):
             body = {"jsonrpc": "2.0", "method": method, "params": params}
             if message_id:
@@ -34,8 +45,14 @@ def rpc(tmp_path):
                 return json.loads(process.stdout.readline())["result"]
 
         try:
-            request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
-                                   "clientInfo": {"name": "pytest", "version": "1"}})
+            request(
+                "initialize",
+                {
+                    "protocolVersion": "2025-11-25",
+                    "capabilities": {},
+                    "clientInfo": {"name": "pytest", "version": "1"},
+                },
+            )
             request("notifications/initialized", {}, None)
             yield request
         finally:

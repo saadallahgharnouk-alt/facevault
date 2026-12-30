@@ -1,5 +1,5 @@
 """Write, scope, and aggregate attendance independently from face inference."""
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -78,7 +78,7 @@ def attendance_trend(account, today, days=14):
 def record_attendance(employee_number, kind, when=None):
     if kind not in KINDS:
         raise AttendanceError("Choose check-in or check-out.")
-    when = when or datetime.now(timezone.utc)
+    when = when or datetime.now(UTC)
     local = when.astimezone(WORK_ZONE)
     day = local.date()
     same_day = select(AttendanceEvent).where(
@@ -90,7 +90,7 @@ def record_attendance(employee_number, kind, when=None):
             raise AttendanceError("Check in before checking out.", 409)
     event = AttendanceEvent(
         employee_number=employee_number, work_date=day, kind=kind,
-        occurred_at=when.astimezone(timezone.utc).replace(tzinfo=None),
+        occurred_at=when.astimezone(UTC).replace(tzinfo=None),
         late=kind == "check-in" and local.time() > LATE_AFTER,
     )
     db.session.add(event)

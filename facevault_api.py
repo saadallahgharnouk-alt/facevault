@@ -1,11 +1,12 @@
 """Reporting endpoints share session, role and CSRF enforcement with the dashboard."""
+
 from datetime import timedelta
 from pathlib import Path
 
 from flask import Blueprint, Response, jsonify, request
 from flask_login import current_user, login_required
 
-from facevault_attendance import AttendanceError, WORK_ZONE, scoped_events
+from facevault_attendance import WORK_ZONE, AttendanceError, scoped_events
 from facevault_repository import day_rows
 from facevault_services import attendance
 

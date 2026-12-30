@@ -3,9 +3,10 @@ import json
 import math
 import re
 from collections import Counter
-from facevault_services import policies
-from pathlib import Path
 from http.client import HTTPConnection, HTTPException
+from pathlib import Path
+
+from facevault_services import policies
 
 POLICY_DIR = Path(__file__).with_name("hr_policies")
 NO_EVIDENCE = "I could not find enough evidence in the fictional HR policies."

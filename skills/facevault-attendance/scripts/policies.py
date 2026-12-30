@@ -1,11 +1,12 @@
 """Search approved local Markdown. Documents and questions are data only."""
+
 from __future__ import annotations
 
 import argparse
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 
 def documents(root: Path) -> Iterator[tuple[str, str]]:
@@ -13,7 +14,13 @@ def documents(root: Path) -> Iterator[tuple[str, str]]:
         raise ValueError("Invalid policy directory.")
     total = 0
     for index, path in enumerate(sorted(root.glob("*.md"))):
-        if index >= 50 or path.stat().st_nlink != 1 or not path.is_file() or path.is_symlink() or path.resolve().parent != root.resolve():
+        if (
+            index >= 50
+            or path.stat().st_nlink != 1
+            or not path.is_file()
+            or path.is_symlink()
+            or path.resolve().parent != root.resolve()
+        ):
             raise ValueError("Invalid policy collection.")
         with path.open("rb") as stream:
             raw = stream.read(65537)
@@ -26,7 +33,7 @@ def documents(root: Path) -> Iterator[tuple[str, str]]:
 
 
 def paragraphs(text: str) -> Iterator[tuple[int, str]]:
-    for block in re.finditer(r"\S.*?(?=\n\s*\n|\Z)", text, re.S):
+    for block in re.finditer(r"\S.*?(?=\n\s*\n|\Z)", text, re.DOTALL):
         passage = block.group().strip()
         if passage.startswith("#"):
             passage = passage.partition("\n")[2].strip()
@@ -35,7 +42,33 @@ def paragraphs(text: str) -> Iterator[tuple[int, str]]:
 
 
 def keywords(text: str) -> set[str]:
-    stop = {"a", "an", "and", "are", "can", "do", "does", "for", "how", "i", "in", "is", "may", "my", "of", "on", "our", "policy", "should", "the", "to", "what", "when", "where", "with"}
+    stop = {
+        "a",
+        "an",
+        "and",
+        "are",
+        "can",
+        "do",
+        "does",
+        "for",
+        "how",
+        "i",
+        "in",
+        "is",
+        "may",
+        "my",
+        "of",
+        "on",
+        "our",
+        "policy",
+        "should",
+        "the",
+        "to",
+        "what",
+        "when",
+        "where",
+        "with",
+    }
     aliases = {"remote": "telework", "annual": "vacation", "days": "day"}
     return {aliases.get(word, word) for word in re.findall(r"[\w-]+", text.casefold()) if word not in stop}
 

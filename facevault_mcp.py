@@ -1,4 +1,5 @@
 """Local stdio only. The launching operator provisions separate capability roots."""
+
 import os
 import re
 from pathlib import Path
@@ -52,7 +53,7 @@ def root(key: str) -> Path:
 
 
 def dataset(filename: str, start: str | None, end: str | None):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,110}\.(csv|xlsx)", filename, re.I):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,110}\.(csv|xlsx)", filename, re.IGNORECASE):
         raise ValueError("Invalid input")
     base = root("DATA")
     path = base / filename
@@ -83,7 +84,8 @@ def analyze(filename: str, view: str, start: str | None = None, end: str | None 
             result.report = name
         else:
             issues = [
-                i for i in data.issues
+                i
+                for i in data.issues
                 if view == "validate" or i.code.startswith("missing_") == (view == "missing")
             ]
             result.total_findings = len(issues)

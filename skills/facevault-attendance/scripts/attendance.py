@@ -1,4 +1,5 @@
 """Read-only attendance analysis. One employee, work date and pair per row."""
+
 from __future__ import annotations
 
 import argparse
@@ -9,10 +10,10 @@ import re
 import sys
 import zipfile
 from collections import defaultdict
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time
 from pathlib import Path
-from typing import Iterable, Iterator
 
 LIMIT = 4_000_000
 MAX_ROWS = 10000
@@ -146,8 +147,7 @@ def minute(value: str) -> int | None:
     return int(value[:2]) * 60 + int(value[3:])
 
 
-def analyze(rows: Iterable[dict[str, str]], start: str | None = None,
-            end: str | None = None) -> Analysis:
+def analyze(rows: Iterable[dict[str, str]], start: str | None = None, end: str | None = None) -> Analysis:
     low = parse_date(start) if start is not None else date.min
     high = parse_date(end) if end is not None else date.max
     if low > high:
@@ -222,10 +222,14 @@ def tables(result: Analysis) -> Iterator[tuple[str, list[list]]]:
         ("Weeks", result.weekly),
         ("Months", result.monthly),
     ):
-        yield title, [headers] + [
-            [safe_label(name), t.days, t.check_ins, t.check_outs, t.complete, t.minutes, t.hours]
-            for name, t in sorted(groups.items())
-        ]
+        yield (
+            title,
+            [headers]
+            + [
+                [safe_label(name), t.days, t.check_ins, t.check_outs, t.complete, t.minutes, t.hours]
+                for name, t in sorted(groups.items())
+            ],
+        )
     yield "Quality", [["Source row", "Finding"]] + [[i.row, i.code] for i in result.issues]
 
 
@@ -259,8 +263,12 @@ def workbook(result: Analysis) -> bytes:
                 for cell in row:
                     cell.fill = PatternFill("solid", fgColor="E1F4F1")
     overview = book["Summary"]
-    for label, value in (("Rows scanned", result.scanned), ("Outside range", result.outside_range),
-                         ("Findings", len(result.issues)), ("Incomplete days", result.summary.days - result.summary.complete)):
+    for label, value in (
+        ("Rows scanned", result.scanned),
+        ("Outside range", result.outside_range),
+        ("Findings", len(result.issues)),
+        ("Incomplete days", result.summary.days - result.summary.complete),
+    ):
         overview.append([label, value])
     overview["A8"] = "Hours include complete same-day pairs only. Missing punches do not establish absence."
     if result.departments:

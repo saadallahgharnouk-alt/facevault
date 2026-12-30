@@ -1,17 +1,25 @@
 """Build an allowlisted, reproducible, text-only Agent Skills archive."""
-from pathlib import Path
-from zipfile import ZipFile, ZipInfo
+
 import ast
 import re
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skills" / "facevault-attendance"
 FILES = (
-    "README.md", "SKILL.md", "requirements.txt", "references/schema.md", "examples/december.csv",
-    "scripts/attendance.py", "scripts/policies.py",
-    "tests/test_analysis.py", "tests/test_reports.py", "tests/test_policies.py",
+    "README.md",
+    "SKILL.md",
+    "requirements.txt",
+    "references/schema.md",
+    "examples/december.csv",
+    "scripts/attendance.py",
+    "scripts/policies.py",
+    "tests/test_analysis.py",
+    "tests/test_reports.py",
+    "tests/test_policies.py",
 )
 
 

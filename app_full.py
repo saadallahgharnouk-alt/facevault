@@ -1,11 +1,11 @@
 """Canonical FaceVault development Flask app. Use the dedicated fictional database."""
-from datetime import date, datetime, time, timedelta, timezone
-from functools import wraps
-from pathlib import Path
-from threading import Lock, Thread
 import json
 import os
 import secrets
+from datetime import UTC, date, datetime, time, timedelta
+from functools import wraps
+from pathlib import Path
+from threading import Lock, Thread
 
 import click
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
@@ -14,16 +14,22 @@ from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
-from facevault_attendance import (
-    AttendanceError, WORK_ZONE, attendance_summary, attendance_trend, local_today, period_bounds,
-    record_attendance, scoped_events,
-)
 from facevault_api import reports
-from facevault_services import attendance
+from facevault_attendance import (
+    WORK_ZONE,
+    AttendanceError,
+    attendance_summary,
+    attendance_trend,
+    local_today,
+    period_bounds,
+    record_attendance,
+    scoped_events,
+)
 from facevault_chat import ASSISTANT_NAME, answer_question, conversation_messages
 from facevault_data import Account, AttendanceEvent, Employee, RecognitionAttempt, db
 from facevault_demo import seed_showcase
 from facevault_rag import PolicyUnavailable, build_index, ollama_answer, ollama_chat, policy_answer
+from facevault_services import attendance
 from facevault_vision import VisionError, closest_face, extract_faces, validated_encoding
 
 
@@ -390,7 +396,7 @@ def create_app(test_config=None, *, warm_policy=False):
 
     @app.template_filter("workspace_time")
     def workspace_time(when):
-        return when.replace(tzinfo=timezone.utc).astimezone(WORK_ZONE).strftime("%H:%M")
+        return when.replace(tzinfo=UTC).astimezone(WORK_ZONE).strftime("%H:%M")
 
     @app.cli.command("seed-showcase")
     def seed_showcase_command():
@@ -424,13 +430,13 @@ def create_app(test_config=None, *, warm_policy=False):
                 when = datetime.combine(day, time(9, minute), WORK_ZONE)
                 db.session.add(AttendanceEvent(
                     employee=employee, work_date=day, kind="check-in", late=minute > 0, origin="seed",
-                    occurred_at=when.astimezone(timezone.utc).replace(tzinfo=None),
+                    occurred_at=when.astimezone(UTC).replace(tzinfo=None),
                 ))
                 if offset:
                     when = datetime.combine(day, time(17), WORK_ZONE)
                     db.session.add(AttendanceEvent(
                         employee=employee, work_date=day, kind="check-out", late=False, origin="seed",
-                        occurred_at=when.astimezone(timezone.utc).replace(tzinfo=None),
+                        occurred_at=when.astimezone(UTC).replace(tzinfo=None),
                     ))
         db.session.commit()
         click.echo("Initialized the development database with fictional accounts and events.")

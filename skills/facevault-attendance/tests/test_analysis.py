@@ -2,9 +2,8 @@ from datetime import date, time
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook
-
 from attendance import InvalidData, analyze, load, read_rows
+from openpyxl import Workbook
 
 DATA = Path(__file__).parents[1] / "examples" / "december.csv"
 HEADER = b"employee_id,date,check_in,check_out\n"
@@ -19,15 +18,28 @@ def test_december():
     assert result.departments["Design"].minutes == 945
     assert result.weekly["2026-W49"] == result.monthly["2026-12"] == result.summary
     assert [(i.row, i.code) for i in result.issues] == [
-        (4, "missing_check_out"), (7, "duplicate"), (8, "missing_check_in"),
-        (9, "invalid_order"), (10, "conflict"), (11, "conflict")
+        (4, "missing_check_out"),
+        (7, "duplicate"),
+        (8, "missing_check_in"),
+        (9, "invalid_order"),
+        (10, "conflict"),
+        (11, "conflict"),
     ]
 
 
-@pytest.mark.parametrize("raw", [
-    b"", HEADER, b"employee_id\n1", HEADER+b"1,2", HEADER+b'"bad', b"\xff",
-    HEADER+b"x"*4000000, b"date,date,check_in,check_out\n",
-])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"",
+        HEADER,
+        b"employee_id\n1",
+        HEADER + b"1,2",
+        HEADER + b'"bad',
+        b"\xff",
+        HEADER + b"x" * 4000000,
+        b"date,date,check_in,check_out\n",
+    ],
+)
 def test_bad_file(raw):
     with pytest.raises(InvalidData):
         read_rows(raw, ".csv")

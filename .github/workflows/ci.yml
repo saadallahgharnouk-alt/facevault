@@ -45,9 +45,8 @@ jobs:
       - name: Check lint and formatting
         if: ${{ !cancelled() }}
         run: |
-          ruff check --fix .
-          ruff format skills facevault_api.py facevault_repository.py facevault_services.py facevault_mcp.py evaluate_policies.py package_skill.py tests/test_{reports_api,evaluation,package,mcp_stdio}.py
-          git diff --exit-code
+          ruff check .
+          ruff format --check skills facevault_api.py facevault_repository.py facevault_services.py facevault_mcp.py evaluate_policies.py package_skill.py tests/test_{reports_api,evaluation,package,mcp_stdio}.py
   dependencies:
     runs-on: ubuntu-latest
     steps:

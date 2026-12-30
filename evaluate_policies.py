@@ -1,4 +1,5 @@
 """Measure top-one retrieval, answer fragments and unsupported-question abstention."""
+
 import json
 from pathlib import Path
 
@@ -15,12 +16,20 @@ def evaluate():
         if source:
             supported += 1
             hits += int(bool(matches) and matches[0][0].metadata["source"] == source)
-            answered += int(fragment in result["answer"] and bool(result["sources"])
-                            and result["sources"][0]["source"] == source)
+            answered += int(
+                fragment in result["answer"]
+                and bool(result["sources"])
+                and result["sources"][0]["source"] == source
+            )
         else:
             abstained += int(result["answer"] == NO_EVIDENCE and not result["sources"])
-    return {"hits": hits, "answered": answered, "supported": supported,
-            "abstained": abstained, "unsupported": len(cases) - supported}
+    return {
+        "hits": hits,
+        "answered": answered,
+        "supported": supported,
+        "abstained": abstained,
+        "unsupported": len(cases) - supported,
+    }
 
 
 if __name__ == "__main__":

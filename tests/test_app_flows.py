@@ -1,8 +1,8 @@
 import json
 
+from conftest import TEST_PASSWORD, csrf, image_form, sign_in
 from sqlalchemy import func, select
 
-from conftest import TEST_PASSWORD, csrf, image_form, sign_in
 from facevault_data import Account, AttendanceEvent, Employee, db
 
 

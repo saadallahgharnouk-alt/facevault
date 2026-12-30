@@ -2,9 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from openpyxl import load_workbook
-
 from attendance import InvalidData, export, load
+from openpyxl import load_workbook
 
 DATA = Path(__file__).parents[1] / "examples" / "december.csv"
 
