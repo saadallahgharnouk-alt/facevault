@@ -78,3 +78,9 @@ logs/
 .facevault-models/
 .venv/
 .facevault-compat-deps/
+.deps/
+instance/
+coverage.xml
+reports/
+.mypy_cache/
+.ruff_cache/

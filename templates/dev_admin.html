@@ -5,6 +5,18 @@
 {% endblock %}
 {% block page_actions %}<a class="button secondary" href="{{ url_for('capture') }}">Record attendance <span aria-hidden="true">↗</span></a>{% endblock %}
 {% block panel %}
+<details class="notice">
+  <summary>Download an attendance workbook</summary>
+  <form method="post" action="{{ url_for('reports.analyze_upload') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="format" value="xlsx">
+    <p>Analyze a local CSV or XLSX without saving it to the database. Use employee_id, date, check_in, check_out and optional department.</p>
+    <label>Attendance file <input type="file" name="file" accept=".csv,.xlsx" required></label>
+    <label>From <input type="date" name="start"></label>
+    <label>Through <input type="date" name="end"></label>
+    <button class="button" type="submit">Export workbook</button>
+  </form>
+</details>
 <section class="overview-hero motion-in" data-motion-hero>
   <div class="overview-hero-content">
     <span class="assistant-badge" aria-hidden="true">✦</span>

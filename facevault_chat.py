@@ -10,20 +10,20 @@ ASSISTANT_NAME = "Saad"
 HR_TOPIC = re.compile(
     r"\b(annual vacation|telework|remote work|work(?:ing)? from home|sick (?:days?|leave)|"
     r"parental leave|bereavement leave|paid time off|pto|parking reimbursement|"
-    r"hr|employer policy|(?:company|workplace) (?:polic(?:y|ies)|rules?|benefits?|holidays?))\b", re.I
+    r"hr|employer policy|(?:company|workplace) (?:polic(?:y|ies)|rules?|benefits?|holidays?))\b", re.IGNORECASE
 )
-POLICY_CUE = re.compile(r"\b(polic(?:y|ies)|procedure|rules?|allowed|request|approval|deadline)\b", re.I)
+POLICY_CUE = re.compile(r"\b(polic(?:y|ies)|procedure|rules?|allowed|request|approval|deadline)\b", re.IGNORECASE)
 WORK_TOPIC = re.compile(
     r"\b(leave|vacation|holidays?|benefits?|reimburs\w*|stock options?|"
-    r"lateness|tardiness|correction|telework|attendance|check[- ]?(?:in|out)s?)\b", re.I
+    r"lateness|tardiness|correction|telework|attendance|check[- ]?(?:in|out)s?)\b", re.IGNORECASE
 )
-EMPLOYEE_ID = re.compile(r"\bemployee\s+#?(\d{1,9})\b", re.I)
-COUNT_WORDS = re.compile(r"\b(how many|count|total|number of)\b", re.I)
-CHECK_IN = re.compile(r"\bcheck(?:ed)?[- ]?ins?\b", re.I)
-CHECK_OUT = re.compile(r"\bcheck(?:ed)?[- ]?outs?\b", re.I)
-ATTENDANCE_WORDS = re.compile(r"\b(attendance|check(?:ed)?[- ]?(?:in|out)s?)\b", re.I)
-RECORD_WORDS = re.compile(r"\b(today|yesterday|checked|this month|last week|history|records?)\b", re.I)
-WHO = re.compile(r"\bwho\b", re.I)
+EMPLOYEE_ID = re.compile(r"\bemployee\s+#?(\d{1,9})\b", re.IGNORECASE)
+COUNT_WORDS = re.compile(r"\b(how many|count|total|number of)\b", re.IGNORECASE)
+CHECK_IN = re.compile(r"\bcheck(?:ed)?[- ]?ins?\b", re.IGNORECASE)
+CHECK_OUT = re.compile(r"\bcheck(?:ed)?[- ]?outs?\b", re.IGNORECASE)
+ATTENDANCE_WORDS = re.compile(r"\b(attendance|check(?:ed)?[- ]?(?:in|out)s?)\b", re.IGNORECASE)
+RECORD_WORDS = re.compile(r"\b(today|yesterday|checked|this month|last week|history|records?)\b", re.IGNORECASE)
+WHO = re.compile(r"\bwho\b", re.IGNORECASE)
 
 
 def sql_answer(question, account, today):

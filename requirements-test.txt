@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8.4,<10
+pytest-cov>=7,<8
+PyYAML>=6.0.2,<7
+-r requirements-mcp.txt

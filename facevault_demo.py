@@ -1,5 +1,5 @@
 """Repeatable fictional attendance history for the local dashboard."""
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
@@ -52,7 +52,7 @@ def seed_showcase(today):
 
     inserted = 0
     if rows:
-        statement = insert(AttendanceEvent).on_conflict_do_nothing(
+        statement = insert(AttendanceEvent.__table__).on_conflict_do_nothing(
             index_elements=["employee_number", "work_date", "kind"]
         )
         inserted = db.session.execute(statement, rows).rowcount
@@ -65,7 +65,7 @@ def demo_event(number, kind, when):
         "employee_number": number,
         "work_date": when.date(),
         "kind": kind,
-        "occurred_at": when.astimezone(timezone.utc).replace(tzinfo=None),
+        "occurred_at": when.astimezone(UTC).replace(tzinfo=None),
         "late": kind == "check-in" and when.time() > LATE_AFTER,
         "origin": "demo",
     }

@@ -1,5 +1,5 @@
 """Development-only schema. Legacy database mappings stay untouched."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
@@ -11,7 +11,7 @@ db = SQLAlchemy()
 
 def utc_now():
     # SQLite does not preserve timezone offsets in its datetime column.
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class Employee(db.Model):
@@ -70,7 +70,7 @@ class AttendanceEvent(db.Model):
             "employee_number": self.employee_number,
             "work_date": self.work_date.isoformat(),
             "kind": self.kind,
-            "occurred_at": self.occurred_at.replace(tzinfo=timezone.utc).isoformat(),
+            "occurred_at": self.occurred_at.replace(tzinfo=UTC).isoformat(),
             "late": self.late,
             "origin": self.origin,
         }

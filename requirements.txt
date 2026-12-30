@@ -1,0 +1,11 @@
+Flask==3.1.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.59
+numpy==2.6.0
+Pillow==13.0.0
+tzdata==2026.6
+langchain-core==1.9.8
+langchain-text-splitters==1.2.0
+-r skills/facevault-attendance/requirements.txt
+gunicorn==27.0.1; sys_platform != "win32"

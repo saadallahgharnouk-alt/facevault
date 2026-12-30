@@ -1,9 +1,9 @@
 import io
 
 import pytest
+from conftest import png, vector
 
 from facevault_vision import VisionError, closest_face, extract_faces
-from conftest import png, vector
 
 
 def test_nearest_inclusive_and_unknown():

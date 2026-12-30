@@ -1,0 +1,23 @@
+services:
+  dashboard:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      FACEVAULT_DEV_SECRET: ${FACEVAULT_DEV_SECRET:?Set a random session secret}
+      FACEVAULT_DEMO_PASSWORD: ${FACEVAULT_DEMO_PASSWORD:?Set a synthetic account password}
+    volumes:
+      - demo:/srv/instance
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        python -m flask --app app_full seed-demo
+        python -m flask --app app_full seed-showcase
+        unset FACEVAULT_DEMO_PASSWORD
+        exec gunicorn --bind=0.0.0.0:5000 --workers=1 --threads=4 --timeout=90 app_full:app
+volumes:
+  demo:

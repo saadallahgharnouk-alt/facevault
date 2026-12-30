@@ -1,77 +1,97 @@
-# FaceVault development prototype
+# FaceVault 2.0
 
-FaceVault is a Flask attendance workspace with a local conversational assistant and fictional HR policies. It uses real pretrained face inference in the canonical application. Attendance records and assistant features are extensions added after the original project. Run the prototype locally with fictional data.
+[![FaceVault CI](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml/badge.svg?branch=feat%2Ffacevault-agent-platform)](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml)
 
-## Windows PowerShell setup
+FaceVault checks attendance exports before anyone relies on them. It distinguishes missing punches, repeated data and contradictory records, calculates complete hours and produces a workbook with an audit trail. Use it as a local Python skill, an MCP tool server or a Flask dashboard. The skill needs no camera, account or database.
 
-Open PowerShell in the extracted project root. Use 64-bit Python 3.10 or 3.11. The development runtime used Python 3.10.11. Installing dlib from source may need CMake and Visual Studio Build Tools with Desktop development with C++. The original audit runtime already had a working native dlib install.
+**Use fictional or authorized data only.** This is a review build. The dashboard is a development system with optional face matching. It is unsuitable for staff surveillance, payroll, disciplinary actions or employment decisions. [Read the security and licensing notes](docs/SECURITY.md) before distribution.
 
-```powershell
-python -m venv .venv
-$env:PIP_USER = 'false'
-$env:FLASK_SKIP_DOTENV = '1'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev-project.txt
-.\.venv\Scripts\python.exe -m flask --app app_full seed-demo
-.\.venv\Scripts\python.exe -m flask --app app_full seed-showcase
-.\.venv\Scripts\python.exe app_full.py
+## Try the December demo
+
+Use Python 3.12 from the repository root. Create an environment with `python -m venv .venv`. Activate with `source .venv/bin/activate` on Unix or `.\.venv\Scripts\Activate.ps1` in PowerShell.
+
+```sh
+python -m pip install -r skills/facevault-attendance/requirements.txt
+python skills/facevault-attendance/scripts/attendance.py skills/facevault-attendance/examples/december.csv --start 2026-12-01 --end 2026-12-31 --output december.xlsx --output december.json --output december.csv
 ```
 
-If a known-working environment already has native dlib, you can instead run the commands with that environment's Python after installing the default LangChain and timezone dependencies. The fresh-venv installation path itself was not verified here.
+> Analyze December 2026, identify missing entries, summarize department attendance and generate a formatted Excel report.
 
-Visit `http://127.0.0.1:5000`. The seed asks for a demo-only password at the terminal and creates `demo-admin`, `demo-104` and `demo-105`. It writes only `instance/facevault_development_only.db`, has no face references, and skips seeding when accounts already exist. Sign in as the administrator to see fictional history. The employee accounts can see only their own events. Use images you have permission to process and the dedicated development database if you elect to demonstrate enrollment. Use synthetic test cases for a successful match without processing real personnel data. Photo bytes are discarded after analysis. Enrollment retains the descriptor in the development database.
+The CLI validates the file, prints JSON and writes three new files. Existing files are protected, so use fresh output names for another run. The [fictional sample](skills/facevault-attendance/examples/december.csv) contains 11 rows, one in January. December has six retained employee days. Four complete pairs contribute 1,935 minutes.
 
-### Try the demo
+|Department|Employee days|Complete pairs|Hours|
+|---|---:|---:|---:|
+|Design|2|2|15.75|
+|Operations|4|2|16.50|
+|Total|6|4|32.25|
 
-- Admin dashboard shows today and this month's totals plus a switchable 7- or 14-day chart. The optional seed-showcase command adds labeled fictional attendance for 12 demo employees and keeps existing records.
-- Select **Assistant** in the navigation or **Open chatbot** on the dashboard. Try ?Hello,? then ask “How many check-ins did employee 104 record this month?”, “Who checked in late today?”, “What is the company policy regarding lateness?” or “How many attendance events were registered last week?”
-- One check-in and one check-out are allowed per employee per Casablanca work date. Check-in comes first. A check-in **after** 09:00 is late. Check-out across midnight is outside the business rule.
-- `POST /api/attendance` accepts multipart `photo`, `kind` and CSRF. `GET /api/attendance` accepts `period=day|week|month`, ISO `date` and optional `employee`. `POST /api/chat` accepts JSON `{"question": "..."}` with optional bounded general conversation history and `X-CSRF-Token`. Authenticated page views expose the token in their forms. See [backend guide](LEARNING/02_BACKEND_AND_API.md).
+Rows 4 and 8 lack a check-out and check-in respectively. Row 7 is a repeat. Row 9 has reversed times. Rows 10 and 11 disagree, so both are excluded. Verify these entries with the record owner. Missing punches cannot establish absence. The workbook charts complete pairs and includes weekly, monthly and quality sheets. [Review the rules](skills/facevault-attendance/references/schema.md).
 
-### Test
+## Choose an interface
 
-```powershell
-$env:FLASK_SKIP_DOTENV = '1'
-$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
-.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --durations=8
+|Interface|Start here|
+|---|---|
+|Agent skill|Install PyYAML, run `python package_skill.py` and extract `dist/facevault-attendance.zip` into a [client skill directory](docs/SKILL_INSTALLATION.md).|
+|Local MCP|Install `requirements-mcp.txt` and configure approved directories in [Claude Code, Codex or Cursor](docs/MCP_SETUP.md).|
+|Dashboard|Initialize a synthetic database below. Admins can upload a CSV or XLSX from the overview. [HTTP API](docs/API.md)|
+|Policy evidence|Try “When should I request annual vacation?” in the dashboard. Use `python skills/facevault-attendance/scripts/policies.py hr_policies vacation` for local Markdown excerpts.|
+
+## Run the dashboard
+
+```sh
+python -m pip install -r requirements.txt
+python -m flask --app app_full seed-demo
+python -m flask --app app_full seed-showcase
+python app.py
 ```
 
-The default test suite needs no model download and never uses the development file or old databases. Policy extraction uses true LangChain chunking and vector search with the offline term-count embedding. The generation contract is checked with a synthetic model response. Separate optional model checks are described in [progress](PROGRESS.md).
+Open [localhost](http://127.0.0.1:5000). Choose a fresh demo password at the prompt. Use demo-admin, demo-104 or demo-105. Initialization retains existing rows in instance/facevault_development_only.db. The optional showcase adds labelled fictional events without replacing existing people. An unset FACEVAULT_DEV_SECRET generates an ephemeral session key.
 
-### Optional MiniLM embeddings and Ollama
+Offline policy retrieval and SQL counts work without a model key. General conversation requires an offline Ollama instance on loopback port 11434 and an installed model named by FACEVAULT_OLLAMA_MODEL. The default is qwen2.5:1.5b. FACEVAULT_GENERATOR defaults to extractive, with ollama available for quote selection. FACEVAULT_EMBEDDINGS defaults to offline. The optional minilm path requires the dependencies in requirements-rag-model.txt and a locally cached all-MiniLM-L6-v2 model.
 
-General chat uses the configured local Ollama model, with `qwen2.5:1.5b` as the default model name. Start Ollama and make that model available for greetings and other general questions. HR policy answers default to local cosine retrieval and paragraph extraction, independently of general chat. The direct local launcher starts loading the MiniLM policy index in the background when MiniLM is enabled. For learned embeddings, choose MiniLM as an optional installation. This may install Torch and other CPU libraries. Reuse an existing compatible environment and cached public checkpoint when practical. Only warm the public cache if you want to use this feature.
+Recognition is optional. For authorized development only, install requirements-vision.txt in a compatible environment with a native dlib toolchain. The default install and container omit these models. Enrollment stores a descriptor even though it discards the photo. Never use actual staff records for a demo.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-rag-model.txt
-$env:HF_HOME = Join-Path (Get-Location) '.facevault-models'
-$env:HF_HUB_DISABLE_IMPLICIT_TOKEN = '1'
-$env:HF_HUB_DISABLE_TELEMETRY = '1'
-$env:USE_TF = '0'
-$env:USE_TORCH = '1'
-# Optional one-time cache warmup. Skip when the model is already cached.
-.\.venv\Scripts\python.exe -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', device='cpu', token=False)"
-$env:HF_HUB_OFFLINE = '1'
-$env:FACEVAULT_EMBEDDINGS = 'minilm'
-.\.venv\Scripts\python.exe app_full.py
+## Docker
+
+Copy .env.example to .env. Fill both blank variables with different random strings, for example by running `python -c "import secrets; print(secrets.token_hex(32))"` twice. Keep .env private.
+
+```sh
+docker compose up --build --wait
 ```
 
-Optional generation uses an Ollama server on this machine. In a new PowerShell window, inspect `ollama list` if the command is available and choose a small already-installed model. Run `ollama serve` only if it is installed and the server is not already running. No paid API is needed. In the app shell set:
+The non-root Gunicorn service binds the host loopback interface on port 5000. Compose seeds a named SQLite volume and checks /health. Stop with `docker compose down`. The volume persists. Container loopback cannot reach a host Ollama service by default.
 
-```powershell
-$env:FACEVAULT_GENERATOR = 'ollama'
-$env:FACEVAULT_OLLAMA_MODEL = '<exact-name-from-ollama-list>'
-.\.venv\Scripts\python.exe app_full.py
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser --> Flask[Flask and Jinja]
+    Flask --> Scope[Scoped SQLAlchemy queries]
+    Scope --> SQLite
+    Scope --> Reports
+    Flask --> Reports[Attendance services]
+    CLI[Agent skill CLI] --> Reports
+    MCP[Python MCP over stdio] --> Reports
+    Reports --> Formats[JSON, CSV, OpenPyXL]
+    Flask --> Chat[Saad assistant]
+    Chat --> Scope
+    Chat --> RAG[LangChain and local policy evidence]
+    RAG --> Markdown
+    MCP --> Markdown
+    Flask --> Vision[Optional local face recognition]
 ```
 
-The app sends the question and fictional policy passages to a fixed loopback endpoint at port 11434. It returns an exact quote with a checked source or abstains. With `FACEVAULT_GENERATOR=extractive`, HR evidence extraction and scoped attendance queries can answer without calling the generator. Ordinary conversation still uses Ollama. Unset optional environment flags to return to the defaults. No tracing service is needed. [LangChain Hugging Face integration](https://docs.langchain.com/oss/python/integrations/embeddings/sentence_transformers), [Ollama chat API](https://docs.ollama.com/api/chat).
+[Architecture](docs/ARCHITECTURE.md) explains event projection, trust boundaries and the distinction between retrieved quotes and generated conversation. There is no schedule, shift inference, overtime calculation, biometric encryption, liveness detection or hosted multi-tenant MCP support.
 
-## Scope and limitations
+## Development
 
-- **Original** had several Flask variants and existing visual assets, real face inference in alternate code, a simulated default, mismatched UI contracts, and a recognition-attempt schema.
-- **Repaired** canonical `app_full.py` uses matching multipart contracts, parameter validation, restricted static assets, server-rendered results, real inference, and safe error paths. Compatibility modules route to the same application.
-- **New** fictional identity mapping, exact attendance queries/history and conflict handling, role dashboard, separate policy retrieval, optional model integration, and an educational test suite.
-- **Verified** in-memory integration, synthetic matcher, native blank-image detection, seeded attendance, policy retrieval and evidence gate. **Unverified** webcam/hardware UI, real-person matching accuracy, actual Ollama generation, clean venv setup, production and multi-user performance.
-- No liveness or spoof defense, overnight shift support, automatic migrations, biometric encryption or formal lifecycle/compliance features. The Flask development server is local only. Historical deployment configuration does not imply deployment readiness. The app has not been published or deployed.
+```sh
+python -m pip install -r requirements-test.txt ruff==0.17.8 mypy==2.5.0
+python -m pytest --cov --cov-report=term-missing --cov-report=xml
+python evaluate_policies.py
+ruff check .
+mypy skills/facevault-attendance/scripts --ignore-missing-imports
+python package_skill.py
+```
 
-Study using [start here](LEARNING/00_START_HERE.md), the [interview cheatsheet](INTERVIEW_CHEATSHEET.md), and [tutor context](CHATGPT_CONTEXT.md). The [original audit](PROJECT_AUDIT.md) remains historical. The ignored local source backup contains original code/config examples only. Keep it local.
+CI checks formatting, tests, coverage, dependencies, secrets, the seeded container and the extracted package. The native blank-image smoke test requires the optional recognition stack. The tag workflow creates artifacts only. See [contributing](CONTRIBUTING.md), [the audit and roadmap](docs/ROADMAP.md) and [known security limitations](docs/SECURITY.md). Older audit and learning documents describe earlier development snapshots.

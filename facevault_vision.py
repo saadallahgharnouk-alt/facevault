@@ -1,5 +1,5 @@
 """RGB decoding and nearest-neighbor matching inspired by the original app_full."""
-from typing import Iterable
+from collections.abc import Iterable
 
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
