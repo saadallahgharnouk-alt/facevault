@@ -52,7 +52,7 @@ def seed_showcase(today):
 
     inserted = 0
     if rows:
-        statement = insert(AttendanceEvent).on_conflict_do_nothing(
+        statement = insert(AttendanceEvent.__table__).on_conflict_do_nothing(
             index_elements=["employee_number", "work_date", "kind"]
         )
         inserted = db.session.execute(statement, rows).rowcount
