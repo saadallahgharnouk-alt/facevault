@@ -1,9 +1,12 @@
 """Read-only attendance analysis. One employee, work date and pair per row."""
 from __future__ import annotations
 
+import argparse
 import csv
 import io
+import json
 import re
+import sys
 import zipfile
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
@@ -205,3 +208,117 @@ def load(path: Path, start: str | None = None, end: str | None = None) -> Analys
         raise InvalidData("Expected a regular file.")
     with path.open("rb") as stream:
         return analyze(read_rows(stream.read(LIMIT + 1), path.suffix), start, end)
+
+
+def safe_label(text: str) -> str:
+    return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) else text
+
+
+def tables(result: Analysis) -> Iterator[tuple[str, list[list]]]:
+    headers = ["Group", "Employee days", "Check-ins", "Check-outs", "Complete", "Minutes", "Hours"]
+    for title, groups in (
+        ("Summary", {"All departments": result.summary}),
+        ("Departments", result.departments),
+        ("Weeks", result.weekly),
+        ("Months", result.monthly),
+    ):
+        yield title, [headers] + [
+            [safe_label(name), t.days, t.check_ins, t.check_outs, t.complete, t.minutes, t.hours]
+            for name, t in sorted(groups.items())
+        ]
+    yield "Quality", [["Source row", "Finding"]] + [[i.row, i.code] for i in result.issues]
+
+
+def workbook(result: Analysis) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.chart import BarChart, Reference
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    book = Workbook()
+    book.remove(book.active)
+    for title, rows in tables(result):
+        sheet = book.create_sheet(title)
+        sheet.freeze_panes = "B2"
+        sheet.sheet_view.showGridLines = False
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.sheet_properties.tabColor = "007F79" if title != "Quality" else "CA642E"
+        for values in rows:
+            sheet.append(values)
+        sheet.auto_filter.ref = sheet.dimensions
+        for col, cell in enumerate(sheet[1], 1):
+            width = max(len(str(row[col - 1])) for row in rows)
+            sheet.column_dimensions[get_column_letter(col)].width = min(52, max(width + 6, 15))
+            cell.font = Font(color="FFFFFF", bold=True)
+            cell.fill = PatternFill("solid", fgColor="15324B")
+        sheet.row_dimensions[1].height = 25
+        for row in sheet.iter_rows(min_row=2):
+            if len(row) == 7:
+                row[-1].number_format = "0.00"
+            if row[0].row % 2 == 0:
+                for cell in row:
+                    cell.fill = PatternFill("solid", fgColor="E1F4F1")
+    overview = book["Summary"]
+    for label, value in (("Rows scanned", result.scanned), ("Outside range", result.outside_range),
+                         ("Findings", len(result.issues)), ("Incomplete days", result.summary.days - result.summary.complete)):
+        overview.append([label, value])
+    overview["A8"] = "Hours include complete same-day pairs only. Missing punches do not establish absence."
+    if result.departments:
+        sheet = book["Departments"]
+        chart = BarChart()
+        chart.title = "Complete pairs by department (first 20 alphabetically)"
+        chart.legend = None
+        last = min(21, sheet.max_row)
+        chart.add_data(Reference(sheet, min_col=5, min_row=1, max_row=last), titles_from_data=True)
+        chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=last))
+        chart.width = 22
+        overview.add_chart(chart, "A10")
+    target = io.BytesIO()
+    book.save(target)
+    return target.getvalue()
+
+
+def export(result: Analysis, path: Path) -> None:
+    if path.suffix == ".xlsx":
+        payload = workbook(result)
+    elif path.suffix == ".json":
+        payload = (json.dumps(result.public(), indent=2) + "\n").encode()
+    elif path.suffix == ".csv":
+        buffer = io.StringIO(newline="")
+        writer = csv.writer(buffer)
+        for title, rows in tables(result):
+            if title == "Quality":
+                break
+            if title == "Summary":
+                writer.writerow(["Scope", *rows[0]])
+            writer.writerows([title, *row] for row in rows[1:])
+        payload = buffer.getvalue().encode("utf-8-sig")
+    else:
+        raise InvalidData("Choose .xlsx, .csv or .json for output.")
+    with path.open("xb") as stream:
+        stream.write(payload)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--start")
+    parser.add_argument("--end")
+    parser.add_argument("--output", type=Path, action="append", default=[])
+    args = parser.parse_args()
+    try:
+        result = load(args.file, args.start, args.end)
+        for path in args.output:
+            export(result, path)
+        print(json.dumps(result.public()))
+    except InvalidData as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
+    except OSError:
+        print('{"error":"Cannot read input or create new output."}', file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
