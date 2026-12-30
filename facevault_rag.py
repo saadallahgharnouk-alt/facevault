@@ -3,6 +3,7 @@ import json
 import math
 import re
 from collections import Counter
+from facevault_services import policies
 from pathlib import Path
 from http.client import HTTPConnection, HTTPException
 
@@ -68,10 +69,10 @@ def build_index(directory=POLICY_DIR, embedding_mode="offline"):
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     docs = []
-    for path in sorted(directory.glob("*.md")):
-        content = path.read_text(encoding="utf-8")
+    for name, content in policies.documents(directory):
         docs.append(Document(page_content=content, metadata={
-            "source": path.name, "title": content.splitlines()[0].lstrip("# "), "version": "fictional-v1",
+            "source": name, "title": content.splitlines()[0].lstrip("# ")[:120],
+            "version": "fictional-v1" if directory == POLICY_DIR else "local",
         }))
     if not docs:
         raise PolicyUnavailable("No HR policy files were found.")
@@ -138,8 +139,7 @@ def supporting_passages(candidates, question):
         return []
     passages = []
     for doc, _ in candidates:
-        for block in doc.page_content.split("\n\n"):
-            paragraph = block.strip()
+        for _, paragraph in policies.paragraphs(doc.page_content):
             if paragraph and not paragraph.startswith("#") and topics <= set(terms(paragraph)):
                 passages.append((doc, paragraph))
                 if len(passages) == TOP_K:
@@ -167,6 +167,7 @@ def validated_quote(output, passages):
 
 def policy_answer(store, question, generate=None):
     passages = supporting_passages(retrieve(store, question), question)
+    # No policy answer is synthesized from prior chat history.
     result = {"mode": "policy", "answer": NO_EVIDENCE, "sources": [],
               "generator": "local-llm" if generate else "extractive"}
     if not passages:
@@ -197,5 +198,6 @@ def policy_answer(store, question, generate=None):
     else:
         doc, quote = passages[0]
     result["answer"] = quote
-    result["sources"] = [dict(doc.metadata)]
+    result["evidence"] = "verbatim"
+    result["sources"] = [dict(doc.metadata, quote_offset=doc.metadata.get("start_index", 0) + doc.page_content.index(quote))]
     return result
