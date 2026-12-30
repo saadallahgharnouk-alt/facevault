@@ -25,3 +25,14 @@ def test_formats(tmp_path):
     assert book["Departments"]["A2"].data_type == "s"
     with pytest.raises(InvalidData):
         export(result, tmp_path / "bad.pdf")
+
+
+def test_json_hours_and_source_protection(tmp_path):
+    copy = tmp_path / "data.csv"
+    copy.write_bytes(DATA.read_bytes())
+    result = load(copy, end="2026-12-31")
+    with pytest.raises(FileExistsError):
+        export(result, copy)
+    assert copy.read_bytes() == DATA.read_bytes()
+    assert result.public()["departments"]["Design"]["hours"] == 15.75
+    assert result.public()["monthly"]["2026-12"]["hours"] == 32.25

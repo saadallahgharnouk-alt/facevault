@@ -27,18 +27,20 @@ def documents(root: Path) -> Iterator[tuple[str, str]]:
         total += len(raw)
         if len(raw) > 65536 or total > 256000:
             raise ValueError("Policy collection too large.")
-        text = raw.decode("utf-8-sig").replace("\r\n", "\n").strip()
-        if text:
+        text = raw.decode("utf-8-sig").replace("\r\n", "\n")
+        if text.strip():
             yield path.name, text
 
 
 def paragraphs(text: str) -> Iterator[tuple[int, str]]:
     for block in re.finditer(r"\S.*?(?=\n\s*\n|\Z)", text, re.DOTALL):
         passage = block.group().strip()
-        if passage.startswith("#"):
+        line = text.count("\n", 0, block.start()) + 1
+        while passage.startswith("#"):
             passage = passage.partition("\n")[2].strip()
+            line += 1
         if passage and len(passage) <= 1200:
-            yield text.count("\n", 0, block.start()) + 1, passage
+            yield line, passage
 
 
 def keywords(text: str) -> set[str]:

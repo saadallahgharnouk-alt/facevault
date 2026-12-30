@@ -87,3 +87,18 @@ def test_protocol(rpc, tmp_path):
     for unsafe in ("../in.csv", "/etc/passwd", "missing.xlsx", "C:\\bad.csv"):
         assert call("get_attendance_summary", filename=unsafe)["error"]
     assert call("get_attendance_summary", filename="in.csv", start="bad")["error"] == "Use YYYY-MM-DD."
+
+
+def test_unconfigured_and_linked_roots(monkeypatch, tmp_path):
+    from facevault_mcp import analyze, root
+
+    for key in ("DATA", "OUTPUT", "POLICIES"):
+        monkeypatch.delenv("FACEVAULT_" + key, raising=False)
+        with pytest.raises(ValueError):
+            root(key)
+    assert analyze("in.csv", "summary").error
+    monkeypatch.setenv("FACEVAULT_DATA", str(tmp_path))
+    source = tmp_path / "source.csv"
+    source.write_text("not authorized", encoding="utf-8")
+    (tmp_path / "alias.csv").hardlink_to(source)
+    assert analyze("alias.csv", "summary").error == "File unavailable or access denied."

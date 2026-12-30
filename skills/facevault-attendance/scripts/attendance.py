@@ -56,6 +56,9 @@ class Analysis:
     def public(self) -> dict:
         data = asdict(self)
         data["summary"]["hours"] = self.summary.hours
+        for group in ("departments", "weekly", "monthly"):
+            for name, totals in getattr(self, group).items():
+                data[group][name]["hours"] = totals.hours
         return data
 
 

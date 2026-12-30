@@ -13,3 +13,11 @@ def test_local_evidence(tmp_path):
     page.write_bytes(b"a" * 65537)
     with pytest.raises(ValueError):
         search(tmp_path, "vacation")
+
+
+def test_citation_keeps_original_lines(tmp_path):
+    page = tmp_path / "rules.md"
+    page.write_bytes(b"\r\n\r\n# Leave\r\nRequest vacation in advance.\r\n")
+    assert search(tmp_path, "vacation") == [
+        {"source": "rules.md", "line": 4, "quote": "Request vacation in advance."}
+    ]
