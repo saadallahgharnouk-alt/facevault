@@ -3,6 +3,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 from threading import Lock, Thread
+import json
 import os
 import secrets
 
@@ -17,6 +18,8 @@ from facevault_attendance import (
     AttendanceError, WORK_ZONE, attendance_summary, attendance_trend, local_today, period_bounds,
     record_attendance, scoped_events,
 )
+from facevault_api import reports
+from facevault_services import attendance
 from facevault_chat import ASSISTANT_NAME, answer_question, conversation_messages
 from facevault_data import Account, AttendanceEvent, Employee, RecognitionAttempt, db
 from facevault_demo import seed_showcase
@@ -45,6 +48,18 @@ def create_app(test_config=None, *, warm_policy=False):
     if not app.testing:
         Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
+    app.register_blueprint(reports)
+
+    @app.after_request
+    def protect_response(response):
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        if request.path.startswith("/api/"):
+            app.logger.info(json.dumps({"event": "api_response", "route": request.endpoint,
+                                        "status": response.status_code}))
+        return response
     policy_index_lock = Lock()
 
     def get_policy_index():
@@ -129,6 +144,10 @@ def create_app(test_config=None, *, warm_policy=False):
         db.session.rollback()
         app.logger.error("Development database operation failed (%s)", type(error).__name__)
         return fail("Database operation failed. Initialize the development database if needed.", 503)
+
+    @app.errorhandler(attendance.InvalidData)
+    def invalid_data(error):
+        return fail(str(error), 400)
 
     @app.errorhandler(AttendanceError)
     def attendance_error(error):
@@ -387,7 +406,7 @@ def create_app(test_config=None, *, warm_policy=False):
         if db.session.scalar(select(Account.id).limit(1)) is not None:
             click.echo("Development database already initialized. No rows changed.")
             return
-        password = click.prompt("Choose a fictional demo password (12+ characters)",
+        password = os.getenv("FACEVAULT_DEMO_PASSWORD") or click.prompt("Choose a fictional demo password (12+ characters)",
                                 hide_input=True, confirmation_prompt=True)
         if not 12 <= len(password) <= 128:
             raise click.ClickException("Use 12 to 128 characters.")
