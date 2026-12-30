@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [".deps"]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["tests/*", "skills/*/tests/*", ".deps/*", ".venv/*"]
