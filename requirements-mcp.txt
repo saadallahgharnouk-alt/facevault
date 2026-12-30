@@ -1,2 +1,2 @@
 -r skills/facevault-attendance/requirements.txt
-mcp>=2.0,<3
+mcp==2.4.1

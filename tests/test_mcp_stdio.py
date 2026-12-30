@@ -39,7 +39,12 @@ def rpc(tmp_path):
             request("notifications/initialized", {}, None)
             yield request
         finally:
-            process.terminate()
+            process.stdin.close()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                raise
 
 
 def test_protocol(rpc, tmp_path):
