@@ -1,10 +1,22 @@
 # FaceVault 2.0
 
-[![FaceVault CI](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml/badge.svg?branch=feat%2Ffacevault-agent-platform)](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml)
+[![FaceVault CI](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saadallahgharnouk-alt/facevault/actions/workflows/ci.yml?query=branch%3Amain)
 
 FaceVault checks attendance exports before anyone relies on them. It distinguishes missing punches, repeated data and contradictory records, calculates complete hours and produces a workbook with an audit trail. Use it as a local Python skill, an MCP tool server or a Flask dashboard. The skill needs no camera, account or database.
 
 **Use fictional or authorized data only.** This is a review build. The dashboard is a development system with optional face matching. It is unsuitable for staff surveillance, payroll, disciplinary actions or employment decisions. [Read the security and licensing notes](docs/SECURITY.md) before distribution.
+
+## See it running
+
+![FaceVault attendance dashboard with daily check-in, check-out and late-arrival totals, a 14-day trend chart and a list of today's activity. The page is marked as including sample data.](docs/images/dashboard.webp)
+
+The admin overview counts today's events and late arrivals and charts the last two weeks.
+
+![FaceVault assistant answering a vacation question with a quote from leave.md, then reporting 13 attendance events for today from the attendance records.](docs/images/assistant.webp)
+
+The assistant shows where each of these answers came from: a quoted policy file, then a database count. Neither one used a language model.
+
+Both screenshots show the local app with the fictional people and events created by `seed-demo` and `seed-showcase`. [Run the dashboard](#run-the-dashboard) to get the same views. The dates and totals depend on the day you seed it.
 
 ## Try the December demo
 
